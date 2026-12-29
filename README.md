@@ -1,258 +1,72 @@
-# 🔗 Networking Fundamentals for Containers, Kubernetes & OpenShift on Ubuntu
+# 🔌 Networking Fundamentals · A connection or a wrong address?
 
-This guide is designed for beginners who want to truly understand **how IP addressing and networking work** behind the scenes when deploying applications using **Docker**, **Kubernetes**, and **OpenShift**, specifically on **Ubuntu VMs**.
+**A 404 is a useful clue.** This project separates an SSH configuration check from a small HTTP experiment.
 
----
+[![Lab checks](https://github.com/rubak714/Networking_Fundamentals/actions/workflows/check.yml/badge.svg)](https://github.com/rubak714/Networking_Fundamentals/actions/workflows/check.yml)
+[Original notebook](docs/original-notes.md) · [Practice sheet](docs/practice.md) · [Check history](https://github.com/rubak714/Networking_Fundamentals/actions)
 
-## 🔗 1. IP Addressing Basics on Ubuntu
+## 🌍 The real problem, and who it helps
 
-### 🔗 Check Your IP Address:
+When a page fails after deployment, I want to know whether a server answered. A wrong route and an unreachable service need different checks.
 
-```bash
-ip addr show
-# OR
-hostname -I
-```
+## 🧒 How I would explain it to a 10-year-old
 
-This will show your network interface and assigned IP address (for example, `192.168.122.101`).
+You ring the bell and someone answers, “No parcel here.” That tells you more than a bell that never rings.
 
-### 🔗 Common Ubuntu Networking Tools
-
-* `ip`: modern command to check and manipulate routes and addresses
-* `netstat`: view ports in use
-* `ss`: see which processes are using which sockets
-* `ping`, `curl`, `wget`: useful for testing connectivity
-
----
-
-## 🔗 2. Docker Networking on Ubuntu
-
-When you install Docker on Ubuntu, it automatically creates a **bridge network** called `docker0`.
-
-### 🔗 Docker Networking Overview:
-
-```bash
-docker network ls
-```
-
-Docker containers typically get an internal IP in the `172.17.0.0/16` range by default.
-
-### 🔗 Diagram: Docker Default Bridge Network
-
-```
-  +---------------------------+
-  |       Ubuntu Host        |
-  |  IP: 192.168.122.101     |
-  | +---------------------+  |
-  | |     docker0:        |  |
-  | |   172.17.0.1/16     |  |
-  | +---------+-----------+  |
-  |           |              |
-  |     +-----v-----+        |
-  |     | Container |        |
-  |     | 172.17.0.2|        |
-  |     +-----------+        |
-  +---------------------------+
-```
-
-To run a container and expose a port:
-
-```bash
-docker run -d -p 8080:80 nginx
-```
-
-You can now access the app at `http://<your-vm-ip>:8080`
-
----
-
-## 🔗 3. Kubernetes Networking on Ubuntu (via Minikube or kubeadm)
-
-Kubernetes assigns **each Pod its own IP address** (from an internal range). It uses a **Container Network Interface (CNI)** plugin to handle IP addressing.
-
-### 🔗 Diagram: Kubernetes Pod Networking
-
-```
-+---------------------------+
-|     Ubuntu VM Host       |
-|  IP: 192.168.122.101     |
-|   +-------------------+  |
-|   | kubelet & CNI     |  |
-|   +----+----------+---+  |
-|        |          |      |
-|  +-----v--+   +---v----+ |
-|  |  Pod1  |   |  Pod2  | |
-|  |10.244.0.2|  |10.244.0.3| |
-|  +--------+   +--------+ |
-+---------------------------+
-```
-
-### 🔗 Useful Commands
-
-```bash
-kubectl get pods -o wide  # Shows pod IPs
-kubectl get svc           # Shows services and their IPs
-```
-
-### 🔗 Service Exposure
-
-To make your app accessible from outside the cluster:
-
-```bash
-kubectl expose deployment my-app --type=NodePort --port=80
-```
-
-Then access: `http://<vm-ip>:<node-port>`
-
----
-
-## 🔗 4. OpenShift Networking (Overview)
-
-OpenShift builds on Kubernetes and adds secure routes, internal DNS, and Service Mesh.
-
-### 🔗 OpenShift App Routing Diagram
-
-```
-User (Browser)
-     |
-     v
-Ingress / Route (HTTPS)
-     |
-     v
-Service (ClusterIP)
-     |
-     v
-Pod (App Container)
-```
-
-Use `oc get route` to find public-facing URLs for your services.
-
----
-
-## 🔗 5. Example App Deployment Flow on Ubuntu
-
-1. **Create Ubuntu VM** (on VirtualBox/Cloud)
-2. **Install Docker/Kubernetes/OpenShift CLI**
-3. **Pull or build container**:
-
-```bash
-docker build -t mywebapp .
-```
-
-4. **Run or deploy** the container:
-
-```bash
-docker run -d -p 8080:80 mywebapp
-```
-
-Or on Kubernetes:
-
-```bash
-kubectl apply -f deployment.yaml
-```
-
-5. **Expose and Access** via IP:
-
-```bash
-curl http://<vm-ip>:8080  # or nodePort IP
-```
-
----
-
-# 🔗 IP Addressing Explained Visually for Ubuntu + Containers
-
-This section simplifies **how IP addressing works** when deploying containers using **Docker**, **Kubernetes**, and **OpenShift** on an Ubuntu virtual machine.
-
----
-
-## 🔗 Ubuntu Host IP Basics
-
-```mermaid
-flowchart TD
-    Internet -->|Router assigns| eth0[Ubuntu VM eth0: 192.168.1.100]
-```
-
-* Ubuntu gets its IP via DHCP or NAT.
-* Use `ip addr` to find this.
-
----
-
-## 🔗 Docker Networking - Bridge Mode
-
-```mermaid
-flowchart TD
-    Ubuntu[Ubuntu VM Host] --> Docker0[docker0 Bridge: 172.17.0.1]
-    Docker0 --> C1[Container A: 172.17.0.2]
-    Docker0 --> C2[Container B: 172.17.0.3]
-    Internet -->|Port 8080| Ubuntu
-    Ubuntu -->|Forwarded to port 80| C1
-```
-
-```bash
-docker run -p 8080:80 myapp
-```
-
-Access the app via: `http://192.168.1.100:8080`
-
----
-
-## 🔗 Kubernetes Networking
-
-### Deployment Flow
-
-```mermaid
-flowchart TD
-    User -->|kubectl apply| API[API Server]
-    API --> Scheduler
-    Scheduler --> Node1
-    Scheduler --> Node2
-    Node1 -->|Pod IP: 10.244.0.2| Pod1
-    Node2 -->|Pod IP: 10.244.0.3| Pod2
-    Service -->|Routes| Pod1 & Pod2
-```
-
-### Service Exposure
-
-```bash
-kubectl expose deployment myapp --type=NodePort --port=80
-```
+## 🧩 How it works
 
 ```mermaid
 flowchart LR
-    Browser --> NodePort[NodePort: 30080]
-    NodePort --> Service[ClusterIP: 10.96.0.1]
-    Service --> PodA[10.244.0.2]
-    Service --> PodB[10.244.0.3]
+  A[SSH example] --> B[ssh -G reads settings locally]
+  C[Python client] --> D[Temporary localhost server]
+  D --> E[200 health]
+  D --> F[404 wrong path]
 ```
 
----
+The [SSH example](ssh_config.example) describes a local forward. Port 2222 would carry SSH. Local port 18080 would forward to port 8080 on the far side. `ssh -G` only prints the settings. The [HTTP test](check.py) uses a separate temporary port on `127.0.0.1`.
 
-## 🔗 OpenShift Routing
+## 🛠️ Tools I used, and why
 
-```mermaid
-flowchart TD
-    Browser --> Route[OpenShift Route (HTTPS)]
-    Route --> Service[OpenShift Service]
-    Service --> Pod[Application Pod]
+- OpenSSH lets me inspect a single example file without changing my own SSH configuration.
+- Python starts a local HTTP server per request and closes it afterwards.
+- GitHub Actions repeats the [four checks](test_check.py) on Linux.
+
+## 🚀 Try it yourself
+
+From the repository root, run these commands. Python 3.10+ and the OpenSSH client are enough. No keys, server account or Python packages are needed.
+
+```sh
+ssh -G -F ssh_config.example parcel-lab
+python check.py
+python -m unittest -v
 ```
 
-Use `oc get routes` to retrieve the public-facing URL.
+## 📊 Results to check
 
----
+| Observation | Meaning |
+| --- | --- |
+| `hostname 127.0.0.1` and `port 2222` | The example host block was read |
+| `/health` returns 200 | The demo recognises this route |
+| `/wrong` returns 404 | An HTTP server answered, but the path was missing |
 
-## 🔗 Summary Table
+Neither request travels through SSH. No tunnel is opened.
 
-| Component        | Gets IP From    | Visible To         | Example IP    |
-| ---------------- | --------------- | ------------------ | ------------- |
-| Ubuntu Host      | LAN / NAT       | External network   | 192.168.1.100 |
-| docker0 bridge   | Internal Docker | Host only          | 172.17.0.1    |
-| Docker Container | docker0 network | Other containers   | 172.17.0.2    |
-| Kubernetes Pod   | CNI plugin      | Cluster-wide       | 10.244.0.2    |
-| K8s Service      | Kubernetes      | Cluster / NodePort | 10.96.0.1     |
+## 🌱 What I learned, and my proof
 
----
+A 404 alone cannot tell me which server replied. I would check the requested host and path before changing firewall settings.
 
-## 🔗 Summary
+**Personal run still open.** The [practice sheet](docs/practice.md) gives me a change to predict, test and explain. Automated checks and my own screenshots are separate evidence.
 
-Understanding how containers, pods, and services communicate using IP addresses is **essential** for any beginner working on Ubuntu. Whether it’s Docker’s bridge, Kubernetes CNI, or OpenShift’s Route model—everything starts with understanding the network path.
+## 🚧 What is left
 
-Would you like this turned into an illustrated PDF or Markdown doc with real screenshots next?
+Compare the output with a real tunnel in a separately authorised practice environment. No live SSH connection is part of this exercise.
+
+## 🙋 Who did what
+
+| Who | Contribution |
+| --- | --- |
+| Rubaiya Kabir Pranti | Project owner and human contributor. Chose the direction, made project decisions and contributed analysis. |
+| Claude (AI assistant) | Assisted with earlier portfolio work and the documentation style used as a reference here. |
+| OpenAI Codex (AI assistant) | Prepared this lab refresh, implementation, automated checks and documentation. |
+
+[Kubernetes notebook](how_kubernetes_works/README.md) · [Earlier packaging notes](real_time_project/README.md) · [OpenSSH client manual](https://man.openbsd.org/ssh)
