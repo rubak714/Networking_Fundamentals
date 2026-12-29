@@ -1,0 +1,9 @@
+# Offline exercise for ssh -G only. There is no SSH server in this lab.
+Host parcel-lab
+    HostName 127.0.0.1
+    User lab
+    Port 2222
+    LocalForward 127.0.0.1:18080 127.0.0.1:8080
+    ExitOnForwardFailure yes
+    StrictHostKeyChecking yes
+    ForwardAgent no
